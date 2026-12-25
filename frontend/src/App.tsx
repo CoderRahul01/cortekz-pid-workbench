@@ -32,6 +32,9 @@ export default function App() {
   const [step, setStep] = useState<Step>('read')
   const [ai, setAi] = useState<AiStatus | null>(null)
   const [done, setDone] = useState<{ text: string; undo: () => void } | null>(null)
+  const lastUndo = useRef<(() => void) | null>(null) // U still works after the message has gone
+  useEffect(() => { if (done) lastUndo.current = done.undo }, [done])
+  useEffect(() => { lastUndo.current = null }, [sheetId])
   const [query, setQuery] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [finding, setFinding] = useState<Finding | null>(null)
@@ -149,7 +152,12 @@ export default function App() {
         return
       }
       const status = ({ a: 'approved', r: 'rejected', u: 'pending' } as Record<string, Review>)[e.key.toLowerCase()]
-      if (status && selected) review(selected, status)
+      // Deciding a row opens the next one, so U normally means the decision just made.
+      if (status === 'pending' && selected?.review_status !== 'approved' && selected?.review_status !== 'rejected') {
+        lastUndo.current?.()
+        lastUndo.current = null
+        setDone(null)
+      } else if (status && selected) review(selected, status)
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
@@ -157,7 +165,7 @@ export default function App() {
 
   const extractAgain = async () => {
     if (!sheetId) return
-    try { await api.extract(sheetId); setProgress(null); setSelectedId(null); setStep('read'); await load(sheetId) } catch (e) { fail(e) }
+    try { await api.extract(sheetId); lastUndo.current = null; setProgress(null); setSelectedId(null); setStep('read'); await load(sheetId) } catch (e) { fail(e) }
   }
   const live = items.filter((i) => i.review_status !== 'rejected')
   const approved = live.filter((i) => i.review_status === 'approved').length
@@ -243,7 +251,7 @@ export default function App() {
               {tab === 'qa' && <Issues findings={sheet.qa} active={finding} onOpen={(f) => { setSelectedId(null); setFinding(f); if (f.locations.length) fly(f.locations) }} onTag={openTag} />}
               {tab === 'chat' && <Chat sheetId={sheet.id} messages={messages} setMessages={setMessages} onTag={openTag} ai={ai} onCheckAi={() => checkAi(true)} />}
             </>}
-          {done && <div role="status" className="fixed bottom-3 left-[29%] z-20 flex -translate-x-1/2 items-center max-lg:bottom-[57%] max-lg:left-1/2 gap-4 rounded-md bg-ink px-4 py-2 text-hull shadow-xl"><span>{done.text}</span><button onClick={() => { done.undo(); setDone(null) }} className="font-bold underline underline-offset-2">Undo</button></div>}
+          {done && <div role="status" className="fixed bottom-3 left-[29%] z-20 flex -translate-x-1/2 items-center max-lg:bottom-[57%] max-lg:left-1/2 gap-4 rounded-md bg-ink px-4 py-2 text-hull shadow-xl"><span>{done.text}</span><button onClick={() => { done.undo(); lastUndo.current = null; setDone(null) }} className="font-bold underline underline-offset-2">Undo</button></div>}
         </section>
       </main>
       {uploading && <Upload onClose={() => setUploading(false)} onDone={async (id) => { setUploading(false); await refreshSheets().catch(fail); setSheetId(id) }} />}
