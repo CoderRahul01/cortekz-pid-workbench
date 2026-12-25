@@ -1,0 +1,16 @@
+# secrets
+.env
+.env.*
+!.env.example
+# runtime data: SQLite DB, uploads, renders, LLM cache
+data/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# node / build output
+node_modules/
+frontend/dist/
+backend/static/
+.DS_Store

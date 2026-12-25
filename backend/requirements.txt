@@ -1,0 +1,11 @@
+anthropic>=2.25,<3
+fastapi
+uvicorn[standard]
+python-multipart
+pymupdf
+pillow
+numpy
+rapidocr_onnxruntime
+openpyxl
+pytest
+httpx
