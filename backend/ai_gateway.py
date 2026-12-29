@@ -118,7 +118,7 @@ class Gateway:
             if fresh or time.monotonic() > until:
                 problem = None
                 try:
-                    await self.client.with_options(max_retries=1, timeout=6).models.retrieve(FAST_MODEL)
+                    await self.client.with_options(max_retries=1, timeout=6).models.list()
                 except (anthropic.NotFoundError, anthropic.InternalServerError, anthropic.RateLimitError):
                     pass  # it answered; a proxy may not offer this lookup
                 except (anthropic.APIError, ConfigError) as e:

@@ -28,4 +28,8 @@ An engineer checks the uncertain rows first, beside the drawing, and exports to 
 - **Text reader scores**: it once read 4"-DC-20-30119 as 4"-DC-2D-30119 and reported full certainty. That is why its score alone never makes a row high confidence.
 - **An empty Issues tab** does not mean the drawing is right. It checks a short list of rules.
 
-**Not measured yet:** Claude's accuracy and cost on the sample. The supplied endpoint could not be reached during development, so the AI path has been tested only against a stand-in server.
+**Measured live on the sample HP separator sheet (`P&ID.pdf`):**
+- **Time & cost:** 1m 37s end-to-end (replays free from disk cache), **$0.4137** total via `claude-sonnet-5-5` ($0.0502 planner + $0.3635 across 6 tiles). Zero audit calls were needed because all tag-like labels were already claimed.
+- **Output:** 151 items — **57 instruments, 54 valves, 22 nozzles, 17 lines, 1 equipment**; **12 QA findings** flagged.
+- **Cross-check confidence:** **103 high, 44 medium, 4 low** (remember: high covers the tag text only, not connections).
+- **Still not measured:** recall/precision against a ground-truth list written by a process engineer, and accuracy on unseen sheets.

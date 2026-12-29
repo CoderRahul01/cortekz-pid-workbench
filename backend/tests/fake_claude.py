@@ -17,6 +17,16 @@ app.state.requests = []
 LABEL = re.compile(r'\[(\S+) "(.*?)" @ ')
 
 
+@app.get("/v1/models")
+def models():
+    if app.state.down:
+        return JSONResponse({"type": "error", "error": {"type": "authentication_error", "message": "bad key"}}, 401)
+    return {"data": [
+        {"id": m, "type": "model", "display_name": m, "created_at": "2026-01-01T00:00:00Z"}
+        for m in ("claude-sonnet-5-5", "claude-haiku-5-5")
+    ]}
+
+
 @app.get("/v1/models/{model}")
 def model(model: str):
     if app.state.down:

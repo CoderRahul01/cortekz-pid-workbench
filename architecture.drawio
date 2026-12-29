@@ -1,0 +1,163 @@
+<mxfile host="app.diagrams.net" modified="2026-12-29T10:00:00.000Z" agent="Antigravity" version="24.7.17" type="device">
+  <diagram id="cortekz-pid-arch" name="P&amp;ID Workbench Architecture">
+    <mxGraphModel dx="1420" dy="880" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="960" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Title -->
+        <mxCell id="title" value="Cortekz P&amp;ID Workbench — End-to-End Architecture" style="text;html=1;align=left;verticalAlign=middle;fontSize=20;fontStyle=1;fontColor=#0f172a;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="700" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Two independent readers (deterministic text + Claude VLM) cross-checked by code — Claude never sets its own confidence." style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#475569;" vertex="1" parent="1">
+          <mxGeometry x="40" y="52" width="900" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 1: Frontend -->
+        <mxCell id="lane_ui" value="1. React + TypeScript Workbench (frontend/src/)" style="swimlane;startSize=30;fillColor=#eff6ff;strokeColor=#3b82f6;fontColor=#1e3a8a;fontStyle=1;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="96" width="230" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_upload" value="Upload &amp; Progress (Upload.tsx / Read.tsx)&#10;PDF / PNG / JPG + live SSE bar" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#60a5fa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_ui">
+          <mxGeometry x="18" y="48" width="194" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_viewer" value="SVG Zoom/Pan Viewer (Viewer.tsx)&#10;Click row → zoom to exact bbox&#10;Approved = yellow highlight" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#60a5fa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_ui">
+          <mxGeometry x="18" y="136" width="194" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_lists" value="Review Lists &amp; QA (Lists.tsx)&#10;Low-confidence first&#10;A/R/U keys + inline cell edit" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#60a5fa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_ui">
+          <mxGeometry x="18" y="234" width="194" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_chat" value="Ask the P&amp;ID (Chat.tsx)&#10;Grounded answers with&#10;clickable [[TAG]] links" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#60a5fa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_ui">
+          <mxGeometry x="18" y="332" width="194" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_export" value="Excel Export (Export.tsx)&#10;Tab per list + overview + issues" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#60a5fa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_ui">
+          <mxGeometry x="18" y="424" width="194" height="64" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 2: FastAPI + Ingestion -->
+        <mxCell id="lane_api" value="2. FastAPI + Deterministic Ingestion" style="swimlane;startSize=30;fillColor=#f0fdf4;strokeColor=#16a34a;fontColor=#14532d;fontStyle=1;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="310" y="96" width="270" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="api_main" value="FastAPI + Background Jobs (main.py)&#10;REST /api/* + SSE event stream&#10;ProcessPoolExecutor(1, spawn) for PyMuPDF" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#4ade80;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_api">
+          <mxGeometry x="20" y="48" width="230" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="ing_text" value="3-Tier Text Reader (pdf_processor.py)&#10;1. Native PDF text&#10;2. Vector ink outlines → clean canvas + OCR&#10;3. RapidOCR 300 DPI (0° &amp; 90°)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#4ade80;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_api">
+          <mxGeometry x="20" y="148" width="230" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="ing_anchors" value="Bubble-Aware Anchors (build_anchors)&#10;Pairs LETTERS above NUMBER&#10;→ A001..N with exact [0..1] bbox" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#4ade80;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_api">
+          <mxGeometry x="20" y="268" width="230" height="78" as="geometry" />
+        </mxCell>
+        <mxCell id="ing_tiles" value="3×2 Overlapping Tiles (build_tiles)&#10;18% overlap along seams&#10;Max res: 2576 px / 4784 tokens (no downscale)" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#4ade80;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_api">
+          <mxGeometry x="20" y="370" width="230" height="82" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 3: 3-Pass Pipeline -->
+        <mxCell id="lane_pipe" value="3. Multi-Stage Extraction Workflow (extraction_pipeline.py)" style="swimlane;startSize=30;fillColor=#fff7ed;strokeColor=#ea580c;fontColor=#7c2d12;fontStyle=1;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="620" y="96" width="320" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="p1" value="Pass 1 — Sheet Planner (Sonnet 5.5)&#10;Reads overview.png + anchor list&#10;Outputs: title, tag conventions, legend,&#10;equipment &amp; nozzle schedule" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#fb923c;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_pipe">
+          <mxGeometry x="20" y="48" width="280" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="p2" value="Pass 2 — Parallel Tile Extractors (Sonnet 5.5)&#10;6 tiles (Semaphore=3) + Pass 1 context&#10;+ tile Anchor IDs (A001..N)&#10;Outputs: instruments, lines, valves, equipment" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#fb923c;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_pipe">
+          <mxGeometry x="20" y="164" width="280" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="p3a" value="Pass 3a — Deterministic Reconcile &amp; Ground&#10;Merges overlap duplicates (_near)&#10;Maps tags → exact anchor bbox&#10;Code sets High / Medium / Low confidence" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef3c7;strokeColor=#f59e0b;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_pipe">
+          <mxGeometry x="20" y="284" width="280" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p3b" value="Pass 3b — Missed-Anchor Audit (Haiku 5.5)&#10;Crops unclaimed tag-like anchors (max 32, batch 8)&#10;VLM-as-a-Judge checks real symbol vs noise&#10;Fallback: draft text rows if API unreachable" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#fb923c;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_pipe">
+          <mxGeometry x="20" y="400" width="280" height="90" as="geometry" />
+        </mxCell>
+
+        <!-- Lane 4: Domain Rules & Bounded Agent -->
+        <mxCell id="lane_dom" value="4. Domain Rules &amp; Bounded Agent" style="swimlane;startSize=30;fillColor=#f5f3ff;strokeColor=#7c3aed;fontColor=#4c1d95;fontStyle=1;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="980" y="96" width="290" height="510" as="geometry" />
+        </mxCell>
+        <mxCell id="dom_review" value="Human Review Merge (review.py)&#10;Re-runs preserve edits, notes &amp; decisions&#10;Changed approved row returns to queue" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a78bfa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_dom">
+          <mxGeometry x="20" y="48" width="250" height="82" as="geometry" />
+        </mxCell>
+        <mxCell id="dom_qa" value="Deterministic QA Checks (qa_checks.py)&#10;DRAFT banner, PSV no set pressure,&#10;SDV/XV no FC/FO/FL, missing controller,&#10;TBA/TBC/HOLD, unmatched nozzles, duplicates" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a78bfa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_dom">
+          <mxGeometry x="20" y="156" width="250" height="98" as="geometry" />
+        </mxCell>
+        <mxCell id="dom_agent" value="Bounded Q&amp;A Agent (chat_agent.py)&#10;Haiku 5.5 • max 4 tool turns • 5 read tools&#10;Answer Contract check(): every [[TAG]] must&#10;exist &amp; every &lt;&lt;COUNT&gt;&gt; must match tool" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a78bfa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_dom">
+          <mxGeometry x="20" y="280" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="dom_xlsx" value="Excel Exporter (excel_exporter.py)&#10;Instrument / Line / Valve / Equipment /&#10;Nozzle lists + Overview + QA Issues" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#a78bfa;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_dom">
+          <mxGeometry x="20" y="406" width="250" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- Bottom Shared Infrastructure Bar -->
+        <mxCell id="lane_infra" value="5. Shared AI Gateway &amp; Local Storage" style="swimlane;startSize=28;fillColor=#f8fafc;strokeColor=#475569;fontColor=#0f172a;fontStyle=1;rounded=1;arcSize=6;" vertex="1" parent="1">
+          <mxGeometry x="40" y="646" width="1230" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_gw" value="Centralized AI Gateway (ai_gateway.py)&#10;• SHA-256 disk cache (data/llm_cache/) + per-key asyncio.Lock&#10;• Hard SQLite budget cap ($18 default, stops calls cleanly)&#10;• Structured JSON schema + proxy fallback + validation retry loop" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_infra">
+          <mxGeometry x="260" y="40" width="440" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_db" value="SQLite (data/app.db) + Sheet Assets&#10;• llm_calls (tokens, USD cost, cache hits)&#10;• sheets, items, review state, anchors&#10;• view.png, overview.png, tile0..5.png" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=11;fontColor=#0f172a;" vertex="1" parent="lane_infra">
+          <mxGeometry x="20" y="40" width="220" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_claude" value="Claude API (config.py)&#10;• claude-sonnet-5-5 (Plan &amp; Tiles)&#10;  $2 in / $10 out per MTok&#10;• claude-haiku-5-5 (Audit &amp; Chat)&#10;  $0.10 in / $0.50 out per MTok" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#fef2f2;strokeColor=#ef4444;fontSize=11;fontColor=#7f1d1d;" vertex="1" parent="lane_infra">
+          <mxGeometry x="740" y="40" width="250" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="inf_tests" value="Offline Test Harness (fake_claude.py)&#10;• Pytest unit + end-to-end API tests&#10;• Runs full pipeline at $0 cost" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#f0fdfa;strokeColor=#14b8a6;fontSize=11;fontColor=#134e4a;" vertex="1" parent="lane_infra">
+          <mxGeometry x="1010" y="40" width="200" height="76" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: UI -> API -> Ingestion -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#334155;strokeWidth=1.5;" edge="1" parent="1" source="ui_upload" target="api_main">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#16a34a;strokeWidth=1.5;" edge="1" parent="1" source="api_main" target="ing_text">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#16a34a;strokeWidth=1.5;" edge="1" parent="1" source="ing_text" target="ing_anchors">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#16a34a;strokeWidth=1.5;" edge="1" parent="1" source="ing_anchors" target="ing_tiles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: Ingestion -> Pipeline -->
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#ea580c;strokeWidth=1.5;" edge="1" parent="1" source="ing_tiles" target="p1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#ea580c;strokeWidth=1.5;" edge="1" parent="1" source="p1" target="p2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e7" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#ea580c;strokeWidth=1.5;" edge="1" parent="1" source="p2" target="p3a">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#ea580c;strokeWidth=1.5;" edge="1" parent="1" source="p3a" target="p3b">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: Pipeline -> Domain -->
+        <mxCell id="e9" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7c3aed;strokeWidth=1.5;" edge="1" parent="1" source="p3b" target="dom_review">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e10" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#7c3aed;strokeWidth=1.5;" edge="1" parent="1" source="dom_review" target="dom_qa">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Edges: Infra -->
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#64748b;strokeWidth=1.5;dashed=1;" edge="1" parent="1" source="p2" target="inf_gw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#64748b;strokeWidth=1.5;dashed=1;" edge="1" parent="1" source="dom_agent" target="inf_gw">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#ef4444;strokeWidth=1.8;" edge="1" parent="1" source="inf_gw" target="inf_claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e14" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#475569;strokeWidth=1.5;" edge="1" parent="1" source="inf_gw" target="inf_db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#475569;strokeWidth=1.5;dashed=1;" edge="1" parent="1" source="dom_review" target="inf_db">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=1;strokeColor=#14b8a6;strokeWidth=1.2;dashed=1;" edge="1" parent="1" source="inf_tests" target="inf_claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
